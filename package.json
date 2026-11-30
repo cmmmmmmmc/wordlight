@@ -1,0 +1,17 @@
+{
+  "name": "wordlight",
+  "private": true,
+  "version": "1.0.0",
+  "description": "KRC word-level lyric highlighter that plays audio and lights up each word on the timeline",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "serve": "node tools/serve.js",
+    "test": "node --test test/parse-krc.test.js",
+    "test:e2e": "node test/e2e/player.mjs && node test/e2e/timeline.mjs && node test/e2e/krc-files.mjs",
+    "demo:audio": "python3 tools/make-demo-audio.py"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.0.0"
+  }
+}

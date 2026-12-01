@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wordlight · KRC 逐字歌词播放器</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sora:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true"></div>
+
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"><span></span></div>
+          <div>
+            <h1 class="brand-name">Wordlight</h1>
+            <p class="brand-tag">KRC 逐字歌词同步播放器</p>
+          </div>
+        </div>
+        <dl class="stats" id="stats">
+          <div><dt>句</dt><dd id="statLines">0</dd></div>
+          <div><dt>字</dt><dd id="statWords">0</dd></div>
+          <div><dt>时长</dt><dd id="statLength">—</dd></div>
+        </dl>
+      </header>
+
+      <main class="workspace">
+        <section class="player" aria-label="播放器">
+          <div class="stage">
+            <div class="stage-head">
+              <div class="track">
+                <p class="track-title" id="trackTitle">未命名音轨</p>
+                <p class="track-sub" id="trackSub">等待音频与歌词</p>
+              </div>
+              <div class="clock">
+                <span id="clockNow">0:00.0</span>
+                <span class="clock-sep">/</span>
+                <span id="clockTotal">0:00.0</span>
+              </div>
+            </div>
+
+            <div class="lyrics-shell">
+              <div class="lyrics-viewport" id="lyricsViewport">
+                <div class="lyrics" id="lyrics">
+                  <p class="lyrics-empty">
+                    粘贴 KRC 歌词，或把 <code>.krc</code> 文件拖进来。<br />
+                    播放时每个字会按时间轴点亮。
+                  </p>
+                </div>
+              </div>
+              <button type="button" class="follow-pill" id="followBtn" hidden>
+                回到当前句
+              </button>
+            </div>
+
+            <div class="timeline-block">
+              <div class="timeline-head">
+                <span class="timeline-title">时间轴</span>
+                <label class="mini-field">
+                  <span>视野</span>
+                  <select id="zoomSelect" title="时间轴显示范围，滚轮也可缩放">
+                    <option value="8">8 秒</option>
+                    <option value="14" selected>14 秒</option>
+                    <option value="24">24 秒</option>
+                    <option value="40">40 秒</option>
+                    <option value="0">全曲</option>
+                  </select>
+                </label>
+              </div>
+              <div class="timeline-wrap">
+                <canvas id="timeline" height="86" aria-label="逐字时间轴"></canvas>
+                <div class="timeline-tip" id="timelineTip" hidden></div>
+              </div>
+              <canvas id="overview" height="26" aria-label="全曲概览"></canvas>
+            </div>
+
+            <div class="transport">
+              <button type="button" class="icon-btn" id="prevBtn" title="上一句 (↑)" aria-label="上一句">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM19 5v14l-9-7z" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="play-btn" id="playBtn" aria-label="播放">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M8 5v14l11-7z" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="icon-btn" id="nextBtn" title="下一句 (↓)" aria-label="下一句">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 5l9 7-9 7z" fill="currentColor"/></svg>
+              </button>
+
+              <div class="transport-spacer"></div>
+
+              <label class="mini-field" title="播放速度">
+                <span>速度</span>
+                <select id="rateSelect">
+                  <option value="0.5">0.5×</option>
+                  <option value="0.75">0.75×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="1.25">1.25×</option>
+                  <option value="1.5">1.5×</option>
+                </select>
+              </label>
+
+              <div class="offset-group" title="歌词整体提前 / 延后">
+                <span class="offset-label">偏移</span>
+                <button type="button" class="step-btn" id="offsetMinus" aria-label="歌词提前 0.1 秒">−</button>
+                <output id="offsetValue">0.0s</output>
+                <button type="button" class="step-btn" id="offsetPlus" aria-label="歌词延后 0.1 秒">+</button>
+              </div>
+
+              <button type="button" class="icon-btn" id="zenBtn" title="专注歌词模式 (F)" aria-label="专注歌词模式">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <p class="status-line" id="status" role="status">等待输入</p>
+        </section>
+
+        <aside class="panel" aria-label="输入面板">
+          <section class="card">
+            <div class="card-head">
+              <h2>音频</h2>
+              <label class="chip-btn" for="audioFile">本地文件</label>
+              <input id="audioFile" type="file" accept="audio/*,video/*" hidden />
+            </div>
+            <div class="url-row">
+              <input id="audioUrl" type="url" placeholder="https://…/song.mp3" autocomplete="off" spellcheck="false" />
+              <button type="button" class="primary-btn" id="loadUrlBtn">载入</button>
+            </div>
+            <p class="hint">外链音频需允许跨域（CORS），否则浏览器会拒绝播放。也可以直接把文件拖进窗口。</p>
+            <button type="button" class="ghost-btn" id="demoBtn">载入示例（歌词 + 节拍音轨）</button>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>KRC 歌词</h2>
+              <span class="card-note" id="krcNote">支持 .krc / .lrc / 粘贴</span>
+            </div>
+            <textarea
+              id="krcInput"
+              rows="10"
+              spellcheck="false"
+              placeholder="[21440,9600]<0,720,0>Venimos <720,240,0>a <960,800,0>perder, …"
+            ></textarea>
+            <div class="card-foot">
+              <label class="chip-btn" for="krcFile">打开文件</label>
+              <input id="krcFile" type="file" accept=".krc,.lrc,.txt,text/plain" hidden />
+              <button type="button" class="text-btn" id="sampleBtn">填入示例</button>
+              <button type="button" class="text-btn" id="clearBtn">清空</button>
+            </div>
+            <ul class="issues" id="issues" hidden></ul>
+          </section>
+
+          <section class="card card-muted">
+            <h2>快捷键</h2>
+            <dl class="keys">
+              <div><dt><kbd>空格</kbd></dt><dd>播放 / 暂停</dd></div>
+              <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>后退 / 前进 5 秒</dd></div>
+              <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>上一句 / 下一句</dd></div>
+              <div><dt><kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd></dt><dd>微调偏移 0.1 秒</dd></div>
+              <div><dt><kbd>F</kbd></dt><dd>专注歌词模式</dd></div>
+            </dl>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <div class="dropzone" id="dropzone" hidden><span>松开以载入文件</span></div>
+    <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
